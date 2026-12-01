@@ -571,6 +571,10 @@
                 <label for="select-hasta">📆 Hasta (rango)</label>
                 <input type="date" id="select-hasta" autocomplete="off" onchange="aplicarFiltrosDropdown()" oninput="aplicarFiltrosDropdown()">
             </div>
+            <div class="filter-group" id="fg-blackfriday" style="display:none;">
+                <label>🛍️ Promoción</label>
+                <button type="button" class="rot-btn" id="btn-blackfriday" aria-pressed="false" onclick="aplicarBlackFriday()" title="Ventas del Black Friday 2026 (27–30/11), sin Mayoristas (no participaron de la promo)">🛍️ Black Friday</button>
+            </div>
             <button class="btn-clear-filters" onclick="limpiarTodosLosFiltros()" id="btn-reset">❌ Limpiar</button>
         </div>
 
@@ -1827,7 +1831,7 @@
         let lineasDeDatosGlobales = [];
         let idxProductoGlobal = -1; // índice de la columna "Producto" en DATA (drill-down por marca)
         let fechasGlobalesOrdenadas = []; 
-        let filtrosActivos = { mes: "7", vendedores: [], canales: [], marcas: [], rotaciones: [], fecha: "", desde: "", hasta: "", mesActualLive: 7 };
+        let filtrosActivos = { mes: "7", vendedores: [], canales: [], marcas: [], rotaciones: [], fecha: "", desde: "", hasta: "", bfRetail: false, mesActualLive: 7 };
         // Mapa canal -> Set(vendedores) y listas limpias, para poblar los filtros según la pestaña activa.
         let vendedoresPorCanalGlobal = {};
         let vendedoresLimpiosGlobal = [];
@@ -2030,7 +2034,7 @@
         }
         // Predicados de filtro (array vacío = pasa todo).
         function vendedorPasaFiltro(v) { return filtrosActivos.vendedores.length === 0 || filtrosActivos.vendedores.some(x => sonElMismoVendedor(v, x)); }
-        function canalPasaFiltro(c) { return filtrosActivos.canales.length === 0 || filtrosActivos.canales.includes(c); }
+        function canalPasaFiltro(c) { if (filtrosActivos.bfRetail && /mayorista/i.test(String(c || ''))) return false; return filtrosActivos.canales.length === 0 || filtrosActivos.canales.includes(c); }
         function marcaPasaFiltro(mk) { return filtrosActivos.marcas.length === 0 || filtrosActivos.marcas.some(x => limpiarNombre(x) === limpiarNombre(mk)); }
         // Filtro por Categoría de Rotación (Mercadería A/B/C · Sin categoría). Sin selección = pasa todo.
         // "Sin categoría" agrupa todo lo que no es A/B/C (incluida la D y lo que no tiene rotación cargada).
@@ -3186,7 +3190,39 @@
             if (filtrosActivos.mes !== oldMes) {
                 simulacionDiasTrans = null;
             }
+            actualizarBtnBlackFriday();
             try { filtrarYRenderizarTodo(); } catch(e){}
+        }
+
+        // 🛍️ Black Friday: botón que filtra las ventas del 27–30/11/2026 excluyendo Mayoristas
+        //   (no participaron de la promo). Volver a tocarlo lo apaga y vuelve a noviembre completo.
+        function aplicarBlackFriday() {
+            var d = document.getElementById('select-desde'), h = document.getElementById('select-hasta'),
+                f = document.getElementById('select-fecha'), sm = document.getElementById('select-mes');
+            var bfActivo = !!filtrosActivos.bfRetail && filtrosActivos.desde === '2026-11-27' && filtrosActivos.hasta === '2026-11-30';
+            if (bfActivo) {
+                filtrosActivos.bfRetail = false;
+                if (d) d.value = ''; if (h) h.value = '';
+                if (sm) { sm.disabled = false; sm.value = '11'; }
+                aplicarFiltrosDropdown();
+                return;
+            }
+            filtrosActivos.bfRetail = true;
+            if (f) f.value = '';
+            if (d) d.value = '2026-11-27';
+            if (h) h.value = '2026-11-30';
+            aplicarFiltrosDropdown();
+        }
+        // Muestra el botón solo cuando el período es noviembre (o el filtro BF ya está activo) y lo resalta si está puesto.
+        function actualizarBtnBlackFriday() {
+            var fg = document.getElementById('fg-blackfriday'), btn = document.getElementById('btn-blackfriday');
+            if (!fg || !btn) return;
+            var sm = document.getElementById('select-mes');
+            var esNov = !!sm && sm.value === '11';
+            var bfActivo = !!filtrosActivos.bfRetail && filtrosActivos.desde === '2026-11-27' && filtrosActivos.hasta === '2026-11-30';
+            fg.style.display = (esNov || bfActivo) ? '' : 'none';
+            btn.classList.toggle('on', bfActivo);
+            btn.setAttribute('aria-pressed', bfActivo ? 'true' : 'false');
         }
 
         function limpiarTodosLosFiltros() {
@@ -3196,7 +3232,7 @@
             if (document.getElementById('select-desde')) document.getElementById('select-desde').value = "";
             if (document.getElementById('select-hasta')) document.getElementById('select-hasta').value = "";
             filtrosActivos.fecha = ""; filtrosActivos.desde = ""; filtrosActivos.hasta = "";
-            filtrosActivos.vendedores = []; filtrosActivos.canales = []; filtrosActivos.marcas = []; filtrosActivos.rotaciones = [];
+            filtrosActivos.vendedores = []; filtrosActivos.canales = []; filtrosActivos.marcas = []; filtrosActivos.rotaciones = []; filtrosActivos.bfRetail = false;
             // Reset de los botones de Rotación (Mercadería): deja "Todas" activo.
             document.querySelectorAll('#rot-btns .rot-btn').forEach(b => b.classList.toggle('on', b.getAttribute('data-rot') === ""));
             // Destildar todas las casillas y restaurar textos
@@ -3210,6 +3246,7 @@
             document.getElementById('select-fecha').disabled = false;
 
             simulacionDiasTrans = METAS_LIVE.diasTranscurridos;
+            actualizarBtnBlackFriday();
             try { filtrarYRenderizarTodo(); } catch(e){}
         }
 
