@@ -16,7 +16,7 @@
 ## 0. Arquitectura actual (resumen)
 
 ```
-   ODOO 17  ──(Apps Script de César, JSON-RPC)──▶  Google Sheets (hoja DATA)
+   ODOO 17  ──(Apps Script [dueño a confirmar], JSON-RPC)──▶  Google Sheets (hoja DATA)
                                                          │
    Sergio carga objetivos a mano  ──────────────▶  Google Sheets (hoja CONFIG)
                                                          │
@@ -129,7 +129,7 @@ Es la tabla de hechos. La **reescribe el sync**. 42 columnas (A→AP). Fila 1 = 
 
 🔴 **NO LO TENGO — ES LO MÁS IMPORTANTE A CONSEGUIR.**
 
-- **De quién es:** de **César Aguilera** (en esta sesión se confirmó que "César modificó" facturas/anticipos desde ese proceso, y la skill del proyecto menciona "los scripts de Cesar"). 
+- **De quién es:** 🔴 **A CONFIRMAR.** Inferí "César Aguilera" por dos pistas débiles (la skill del proyecto menciona "los scripts de Cesar", y el usuario reportó que César trabaja/modifica en Odoo), **pero no está verificado que César haya escrito el sync**. Puede ser otra persona, incluso el propio equipo de TI. Lo seguro: existe un Apps Script, ligado a la planilla, que trae Odoo a DATA — hay que conseguir su código de **quien lo mantenga**. 
 - **Dónde está:** en un **proyecto de Apps Script aparte, ligado a la planilla** (Extensiones → Apps Script de ESTE Sheet, pero **no es** el `BlindajeMensual.gs` del repo). **No está en este repositorio.**
 - **Qué hace:** lee Odoo 17 por **JSON-RPC** (`execute_kw`) y **reescribe la hoja DATA**. Produce las 42 columnas de §1, incluidas las columnas calculadas (Filtro Marca, Unidad de Negocio, Grupo E-commerce, ROTACION, y las de anticipo/conciliación).
 - **Cada cuánto corre / full vs incremental:** 🔴 **no lo sé.** Hay que mirar los activadores (triggers) del proyecto de Apps Script de César. El banner del dashboard dice "Sincronizado YTD … a las HH:MM", pero eso es la hora en que **el dashboard** bajó el CSV, no la del sync.
